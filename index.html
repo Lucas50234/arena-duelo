@@ -105,11 +105,14 @@
 
         <!-- Aba: Arena -->
         <section id="tab-arena" class="w-full flex flex-col items-center gap-4">
+            <div id="net-banner" class="hidden w-full rounded-2xl px-4 py-2 text-xs font-bold text-center"></div>
             <div id="hud" class="w-full grid grid-cols-2 md:grid-cols-4 gap-3"></div>
 
             <div class="arena rounded-3xl" style="width: min(100%, 80vh, 860px); aspect-ratio: 1 / 1; margin: 0 auto;">
                 <canvas id="arenaCanvas"></canvas>
                 <video id="remote-video" class="hidden" autoplay muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff"></video>
+
+                <div id="net-overlay" class="hidden absolute inset-x-0 top-0 m-3 p-2 rounded-xl text-center text-sm font-bold" style="background:rgba(15,23,42,.82);color:#fff;pointer-events:none;z-index:5"></div>
 
                 <div id="game-over-overlay" class="absolute inset-0 bg-slate-900/45 backdrop-blur-md hidden flex-col items-center justify-center text-white gap-5 z-10">
                     <h2 id="winner-text" class="text-4xl font-black tracking-tight drop-shadow text-center px-4"></h2>
@@ -149,6 +152,7 @@
                 <div class="flex gap-2"><button id="mode-duel" class="tab-btn tab-active flex-1">⚔️ Duelo</button><button id="mode-boss" class="tab-btn flex-1">👹 Boss</button><button id="mode-lab" class="tab-btn flex-1">🧪 Laboratório</button></div>
                 <p id="mode-hint" class="text-xs text-slate-500"></p>
                 <div id="hardcore-row" style="display:none"><label class="chip rounded-2xl p-3 flex items-center gap-3 cursor-pointer text-sm font-bold"><input type="checkbox" id="hardcore-check" class="w-4 h-4"><span>☠️ Hardcore <span class="font-normal text-xs text-slate-500">· o boss se move, bem devagar, atrás das aliadas (e ignora as paredes)</span></span></label></div>
+                <div id="net-config-hint" class="hidden chip rounded-2xl p-3 text-sm font-bold" style="color:#3730a3">🌐 Você é o AMIGO nesta sala: escolha seus lutadores e toque em <u>Enviar meu time</u>. O jogo vai rodar no aparelho do anfitrião.</div>
                 <div id="config-list" class="flex flex-col gap-3"></div>
                 <div class="flex flex-col sm:flex-row justify-between items-center gap-3">
                     <span id="config-total" class="mono text-sm text-slate-600"></span>
@@ -161,32 +165,62 @@
         <section id="tab-online" class="w-full hidden">
             <div class="card rounded-2xl p-5 flex flex-col gap-4 w-full">
                 <div>
-                    <h2 class="text-lg font-black">🌐 Modo Online</h2>
-                    <p class="text-sm text-slate-500">Um cria a sala e recebe um código de 4 números; o amigo só digita esse código para entrar. O anfitrião roda a partida e o amigo vê tudo ao vivo.</p>
+                    <h2 class="text-lg font-black">🌐 Jogar online com um amigo</h2>
+                    <p class="text-sm text-slate-500">Um de vocês cria a sala e recebe um <b>código de 4 números</b>. O outro digita esse código. Só isso!</p>
                 </div>
-                <div id="net-status" class="chip rounded-2xl p-3 text-sm font-bold">Desconectado.</div>
-                <div id="net-choose" class="flex gap-2">
-                    <button id="net-host-btn" class="btn-primary flex-1 px-4 py-2.5 rounded-xl font-bold">Criar sala</button>
-                    <button id="net-join-btn" class="btn-ghost flex-1 px-4 py-2.5 rounded-xl font-bold">Entrar em sala</button>
+
+                <div id="net-status" class="chip rounded-2xl p-3 text-sm font-bold">Você ainda não está em nenhuma sala.</div>
+
+                <div id="net-choose" class="flex flex-col gap-3">
+                    <button id="net-host-btn" class="btn-primary px-4 py-3 rounded-xl text-left">
+                        <div class="font-black">🏠 Criar sala</div>
+                        <div class="text-xs font-normal opacity-90 mt-0.5">Eu sou o <b>ANFITRIÃO</b>: o jogo roda no meu aparelho e meu amigo assiste ao vivo.</div>
+                    </button>
+                    <button id="net-join-btn" class="btn-ghost px-4 py-3 rounded-xl text-left">
+                        <div class="font-black">🚪 Entrar numa sala</div>
+                        <div class="text-xs font-normal text-slate-500 mt-0.5">Eu sou o <b>AMIGO</b>: o anfitrião me passou um código de 4 números.</div>
+                    </button>
                 </div>
-                <div id="net-host-box" class="hidden flex flex-col gap-2 items-center">
-                    <div class="text-xs font-bold text-slate-500 uppercase tracking-widest">Código da sala (diga para o amigo)</div>
-                    <div id="net-code" class="mono text-5xl font-black text-indigo-600 py-2" style="letter-spacing:0.3em;padding-left:0.3em">----</div>
-                    <div class="text-xs text-slate-500">Fique nesta tela até o amigo entrar.</div>
+
+                <div id="net-host-box" class="hidden flex flex-col gap-3 items-center">
+                    <div class="text-xs font-bold text-slate-500 uppercase tracking-widest">Código da sua sala</div>
+                    <div id="net-code" class="mono text-5xl font-black text-indigo-600 py-1" style="letter-spacing:0.3em;padding-left:0.3em">----</div>
+                    <div class="flex gap-2 w-full">
+                        <button id="net-share" class="btn-primary flex-1 px-3 py-2.5 rounded-xl font-bold">📤 Enviar convite</button>
+                        <button id="net-copy" class="btn-ghost flex-1 px-3 py-2.5 rounded-xl font-bold">📋 Copiar código</button>
+                    </div>
                 </div>
+
                 <div id="net-join-box" class="hidden flex flex-col gap-2">
                     <div class="text-xs font-bold text-slate-500 uppercase tracking-widest">Digite o código de 4 números</div>
                     <input id="net-code-in" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000" class="mono text-3xl text-center font-black rounded-xl border border-slate-300 p-3 w-full" style="letter-spacing:0.3em">
-                    <button id="net-join-go" class="btn-primary px-4 py-2.5 rounded-xl font-bold">Entrar</button>
+                    <button id="net-join-go" class="btn-primary px-4 py-2.5 rounded-xl font-bold">Entrar na sala</button>
                 </div>
-                <button id="net-leave" class="hidden btn-ghost px-4 py-2.5 rounded-xl font-bold">Desconectar</button>
-                <div class="text-xs text-slate-500 leading-relaxed">
-                    <b>Como funciona:</b> o anfitrião escolhe o modo na aba Lutadores.<br>
-                    ⚔️ <b>Duelo:</b> cada um escolhe seu time; o amigo toca em "Enviar meu time" e os dois times lutam (o dele aparece com "Amigo").<br>
-                    🧪 <b>Laboratório / 👹 Boss:</b> o time do amigo entra junto com o seu, em cooperação.<br>
-                    👀 <b>Só assistir:</b> o amigo apenas não envia time e acompanha ao vivo.<br>
-                    O anfitrião precisa deixar o app aberto na aba Arena, e os dois precisam de internet. Em algumas redes (4G/5G, Wi-Fi de empresa) a conexão direta pode falhar; tente outra rede.
+
+                <div id="net-live-box" class="hidden flex flex-col gap-3">
+                    <div id="net-info" class="mono text-xs text-slate-500"></div>
+                    <div id="net-next" class="chip rounded-2xl p-3 text-sm leading-relaxed"></div>
+                    <button id="net-pick-team" class="btn-primary px-4 py-2.5 rounded-xl font-bold">🎮 Escolher meus lutadores</button>
                 </div>
+
+                <div class="flex gap-2">
+                    <button id="net-retry" class="hidden btn-primary flex-1 px-4 py-2.5 rounded-xl font-bold">🔄 Tentar de novo</button>
+                    <button id="net-leave" class="hidden btn-ghost flex-1 px-4 py-2.5 rounded-xl font-bold">Sair da sala</button>
+                </div>
+
+                <details class="text-xs text-slate-600 leading-relaxed">
+                    <summary class="font-bold cursor-pointer text-slate-700">Como funciona? E se não conectar?</summary>
+                    <div class="mt-2 flex flex-col gap-2">
+                        <div><b>Como funciona:</b> o jogo roda só no aparelho do <b>anfitrião</b>, que transmite a tela ao vivo. O <b>amigo</b> assiste, escolhe o time dele e envia. Os dois times lutam juntos (o do amigo aparece com "(Amigo)"). Quem inicia, pausa e reinicia é o anfitrião.</div>
+                        <div><b>Modos:</b> ⚔️ Duelo (times se enfrentam), 🧪 Laboratório e 👹 Boss (o time do amigo entra junto, em cooperação). Se o amigo não enviar time, ele só assiste.</div>
+                        <div><b>Se não conectar:</b><br>
+                            1) Confira se os 4 números estão certos e se o anfitrião criou a sala antes.<br>
+                            2) Os dois precisam de internet.<br>
+                            3) Tentem os dois no mesmo Wi-Fi (alguns 4G/5G e Wi-Fi de empresa/escola bloqueiam).<br>
+                            4) O anfitrião deve deixar o jogo aberto e a tela ligada. Se ele trocar de app, a imagem do amigo congela.<br>
+                            5) Se travar, os dois tocam em "Sair da sala" e o anfitrião cria uma sala nova.</div>
+                    </div>
+                </details>
             </div>
         </section>
     </div>
@@ -317,7 +351,7 @@
             return true;
         }
 
-        let config = { soccer: 1, leader: 1, scripter: 1, fear: 0, electric: 0, frost: 0, ally: 0, hook: 0, tornado: 0, fan: 0, magnet: 0, mine: 0, vampire: 0, spike: 0, fire: 0, shadow: 0, shield: 0, poison: 0, laser: 0, berserk: 0, dash: 0, dice: 0, solar: 0, boss: 0, allyTarget: 'random' };
+        let config = { soccer: 0, leader: 0, scripter: 0, fear: 0, electric: 0, frost: 0, ally: 0, hook: 0, tornado: 0, fan: 0, magnet: 0, mine: 0, vampire: 0, spike: 0, fire: 0, shadow: 0, shield: 0, poison: 0, laser: 0, berserk: 0, dash: 0, dice: 0, solar: 0, boss: 0, allyTarget: 'random' };
         let pending = { ...config };
 
         // ===== UI =====
@@ -1443,6 +1477,16 @@
             bossState = null;
             if (gameMode === 'boss') { initBoss(); return; }
             if (gameMode === 'lab') { initLab(); return; }
+            if (TYPE_ORDER.reduce((n, k) => n + (k === 'boss' || k === 'ally' ? 0 : (config[k] || 0)), 0) < 2) {
+                // Ninguem escolhido ainda: nao adiciona lutadores sozinho, espera o jogador montar o time
+                roster = []; minis = []; zombies = []; explosions = []; popups = []; missiles = []; fogs = [];
+                gameTime = 0; gameOver = false; isRunning = false;
+                gameOverOverlay.classList.add('hidden'); gameOverOverlay.classList.remove('flex');
+                craters = []; wallCut = [0, 0, 0, 0, 0, 0]; tornados = []; fxList = [];
+                hudEl.innerHTML = '';
+                addLog('👉 Escolha os lutadores na aba "Lutadores" e toque em "Aplicar e reiniciar" para começar.', "text-slate-400 font-bold");
+                return;
+            }
             roster = [];
             for (const key of TYPE_ORDER) {
                 for (let i = 1; i <= config[key]; i++) {
@@ -6921,6 +6965,7 @@
         // ===== Controles =====
         document.getElementById('btn-toggle').addEventListener('click', () => {
             if (gameOver) return;
+            if (!bossState && roster.length === 0) { addLog('Escolha os lutadores na aba "Lutadores" primeiro.', "text-slate-500"); showTab('config'); return; }
             isRunning = !isRunning;
             addLog(isRunning ? "Jogo Retomado." : "Jogo Pausado.", "text-slate-400");
         });
@@ -6940,11 +6985,13 @@
 
         document.getElementById('btn-reset').addEventListener('click', () => {
             initGame();
+            if (roster.length === 0 && !bossState) { showTab('config'); return; }
             isRunning = true;
         });
 
         document.getElementById('restart-overlay-btn').addEventListener('click', () => {
             initGame();
+            if (roster.length === 0 && !bossState) { showTab('config'); return; }
             isRunning = true;
         });
 
@@ -6961,53 +7008,257 @@
             renderConfig();
         });
 
-        // ===== MODO ONLINE (P2P / WebRTC, sem servidor: troca de códigos) =====
-        // O anfitrião roda a partida e transmite a arena (vídeo do canvas). O amigo vê ao vivo e pode mandar o time dele.
-        const net = { role: null, connected: false, pc: null, dc: null, guestCfg: null, sender: null, lastOver: null };
+        // ===== MODO ONLINE v2 (sala por código de 4 números) =====
+        // O anfitrião roda a partida e transmite a arena (vídeo do canvas). O amigo assiste ao vivo e manda o time dele.
+        // PeerJS só serve para o amigo achar a sala pelo código; o jogo e o vídeo vão direto entre os aparelhos (WebRTC).
+        const NET_T = Object.assign({ ping: 2000, dead: 9000, link: 20000, join: 30000, hudMs: 400, stall: 8000 }, window.__netTiming || {});
+        const NET_PREFIX = 'arenaduelo2-';
+        const NET_ICE = [
+            { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }
+        ];
+        const net = {
+            role: null, state: 'idle', msg: '', code: null, lastCode: null, lastRole: null,
+            peer: null, conn: null, call: null, stream: null, connected: false,
+            guestCfg: null, myMode: null, lastOver: null, sentTeam: false, teamNote: '',
+            lastRx: 0, rtt: null, openTries: 0, pingTimer: null, linkTimer: null, joinTimer: null, wake: null,
+            frameT: 0, frameAt: 0, hostAway: false, hostPaused: false
+        };
         const $n = (id) => document.getElementById(id);
-        const NET_ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+        const netShow = (id, on) => { const el = $n(id); if (el) el.classList.toggle('hidden', !on); };
 
-        function b64enc(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
-        function b64dec(t) { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; const s = atob(t), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
-        async function netEncode(desc) {
-            const bytes = new TextEncoder().encode(JSON.stringify({ type: desc.type, sdp: desc.sdp }));
+        // ---------- Textos e tela ----------
+        function netQuality() {
+            if (net.rtt == null) return '';
+            const q = net.rtt < 120 ? 'boa' : net.rtt < 300 ? 'ok' : 'lenta';
+            return `${net.rtt} ms (${q})`;
+        }
+        function netRender() {
+            const st = net.state, hostSt = st.startsWith('host-'), live = st === 'host-live' || st === 'guest-live';
+            const joinVisible = st === 'guest-input' || st === 'guest-opening' || (st === 'error' && net.lastRole === 'guest');
+            netShow('net-choose', st === 'idle');
+            netShow('net-host-box', hostSt);
+            netShow('net-join-box', joinVisible);
+            netShow('net-live-box', live);
+            netShow('net-retry', st === 'error' && net.lastRole === 'guest' && !!net.lastCode);
+            netShow('net-leave', st !== 'idle');
+            $n('net-leave').textContent = (live || hostSt || st === 'guest-linking') ? 'Sair da sala' : 'Voltar';
+            $n('net-code').textContent = net.role === 'host' && net.code ? net.code : '----';
+            const busy = st === 'guest-opening' || st === 'guest-linking';
+            $n('net-join-go').disabled = busy; $n('net-code-in').disabled = busy;
+            $n('net-pick-team').textContent = net.role === 'guest' ? '🎮 Escolher meu time e enviar' : '🎮 Escolher meus lutadores';
+
+            const T = {
+                'idle': [net.msg || 'Você ainda não está em nenhuma sala.', net.msg ? 'warn' : 'info'],
+                'host-opening': ['Criando sua sala...', 'info'],
+                'host-waiting': [(net.msg ? net.msg + ' ' : '') + `✅ Sala ${net.code} aberta! Passe o código para o seu amigo e espere ele entrar. Pode ficar nesta tela.`, 'ok'],
+                'host-linking': ['🔗 Seu amigo achou a sala! Ligando a tela dele... (não feche esta tela)', 'info'],
+                'host-live': ['🟢 Amigo conectado! Ele está vendo a sua partida ao vivo.', 'ok'],
+                'guest-input': ['Digite os 4 números que o anfitrião mostrou.', 'info'],
+                'guest-opening': [`Procurando a sala ${net.code}...`, 'info'],
+                'guest-linking': ['Sala encontrada! Recebendo a tela do anfitrião...', 'info'],
+                'guest-live': ['🟣 Conectado! Você está vendo a partida do anfitrião ao vivo.', 'ok'],
+                'error': [net.msg || 'Algo deu errado.', 'err']
+            };
+            const [txt, kind] = T[st] || ['', 'info'];
+            const el = $n('net-status'); el.textContent = txt;
+            el.style.color = { ok: '#047857', err: '#b91c1c', warn: '#b45309', info: '#334155' }[kind];
+
+            $n('net-info').textContent = live ? `Conexão: ${netQuality() || 'medindo...'}` : '';
+            let next = '';
+            if (st === 'host-live') next = net.guestCfg
+                ? `Seu amigo enviou o time dele${net.teamNote ? ' (' + net.teamNote + ')' : ''}. Vocês estão jogando! Para trocar o seu time, toque no botão abaixo e use "Aplicar e reiniciar". Deixe o jogo aberto e a tela ligada.`
+                : 'Tudo certo! Agora cada um escolhe o seu time: você toca em "Escolher meus lutadores" e depois em "Aplicar e reiniciar". Seu amigo escolhe e envia o dele (ou só assiste). Deixe o jogo aberto e a tela ligada.';
+            if (st === 'guest-live') next = net.sentTeam
+                ? `Time enviado ✅${net.teamNote ? ' (' + net.teamNote + ')' : ''}. Agora é só assistir! Quem inicia, pausa e reinicia é o anfitrião. Para mudar seu time, escolha de novo e envie.`
+                : 'Você está vendo a tela do anfitrião. Para jogar junto: toque em "Escolher meu time e enviar", escolha seus lutadores e toque em "Enviar meu time". Se preferir, só assista. Você não controla o jogo: quem inicia e pausa é o anfitrião.';
+            $n('net-next').textContent = next;
+            netRenderBanner();
+            const hint = $n('net-config-hint');
+            if (hint) { hint.classList.toggle('hidden', !(live && net.role === 'guest')); }
+        }
+        function netRenderBanner() {
+            const el = $n('net-banner'); if (!el) return;
+            const q = netQuality() ? ' · ' + netQuality() : '';
+            let txt = '', bg = '#eef2ff', fg = '#3730a3';
+            if (net.state === 'host-waiting') { txt = `🟡 Sala ${net.code} aberta · esperando seu amigo entrar com o código`; bg = '#fffbeb'; fg = '#92400e'; }
+            else if (net.state === 'host-linking') { txt = '🔗 Amigo entrando... conectando a tela'; bg = '#fffbeb'; fg = '#92400e'; }
+            else if (net.state === 'host-live') { txt = `🟢 ONLINE · Você é o ANFITRIÃO · seu amigo vê esta partida ao vivo${q}`; bg = '#ecfdf5'; fg = '#065f46'; }
+            else if (net.state === 'guest-live') { txt = `🟣 ONLINE · Você é o AMIGO · assistindo a partida do anfitrião${q} · ${net.sentTeam ? 'time enviado ✅' : 'toque em Lutadores para enviar seu time'}`; }
+            el.textContent = txt; el.style.background = bg; el.style.color = fg;
+            el.classList.toggle('hidden', !txt);
+        }
+        function netOverlay(txt) { const el = $n('net-overlay'); if (!el) return; if (txt) { el.textContent = txt; el.classList.remove('hidden'); } else el.classList.add('hidden'); }
+        function netSetState(state, msg) { net.state = state; net.msg = msg || ''; netRender(); }
+        function netSend(o) { try { if (net.conn && net.conn.open) net.conn.send(o); } catch (e) {} }
+        function netErrName(err) { return (err && (err.type || err.message)) || 'erro'; }
+
+        // ---------- Utilidades ----------
+        function b64unused() {}
+        function netRandCode() { return String(Math.floor(Math.random() * 10000)).padStart(4, '0'); }
+        function netSupported(host) {
+            if (!window.RTCPeerConnection) { netFail('Este navegador não suporta o modo online. Use o Chrome, Edge, Firefox ou Safari atualizado.'); return false; }
+            if (host && !(canvas && canvas.captureStream)) { netFail('Este navegador não consegue transmitir a arena. Para criar sala use o Chrome ou Edge (ou Safari 17 ou mais novo).'); return false; }
+            if (!window.Peer) { netFail('Não consegui carregar o serviço de salas. Você está com internet? Recarregue a página e tente de novo.'); return false; }
+            return true;
+        }
+        async function netWake(on) {
             try {
-                if (window.CompressionStream) {
-                    const cs = new CompressionStream('gzip'), w = cs.writable.getWriter(); w.write(bytes); w.close();
-                    return 'Z' + b64enc(new Uint8Array(await new Response(cs.readable).arrayBuffer()));
-                }
-            } catch (e) {}
-            return 'R' + b64enc(bytes);
+                if (on) { if (navigator.wakeLock && !net.wake) net.wake = await navigator.wakeLock.request('screen'); }
+                else if (net.wake) { const w = net.wake; net.wake = null; await w.release(); }
+            } catch (e) { net.wake = null; }
         }
-        async function netDecode(code) {
-            code = (code || '').replace(/\s+/g, '');
-            if (code.length < 20) throw new Error('código vazio');
-            const kind = code[0], bytes = b64dec(code.slice(1));
-            let txt;
-            if (kind === 'Z') {
-                const ds = new DecompressionStream('gzip'), w = ds.writable.getWriter(); w.write(bytes); w.close();
-                txt = new TextDecoder().decode(await new Response(ds.readable).arrayBuffer());
-            } else txt = new TextDecoder().decode(bytes);
-            return JSON.parse(txt);
+        function netPeerOpts() { return { config: { iceServers: NET_ICE }, debug: 0 }; }
+
+        // ---------- Limpeza ----------
+        function netClearTimers() { clearInterval(net.pingTimer); clearTimeout(net.linkTimer); clearTimeout(net.joinTimer); net.pingTimer = net.linkTimer = net.joinTimer = null; }
+        function netDropLinks(delay) {
+            const c = net.conn, k = net.call, s = net.stream;
+            net.conn = null; net.call = null; net.stream = null;
+            const close = () => { try { if (c) c.close(); } catch (e) {} try { if (k) k.close(); } catch (e) {} };
+            if (delay) setTimeout(close, delay); else close();
+            try { if (s) s.getTracks().forEach(t => t.stop()); } catch (e) {}
+            const v = $n('remote-video'); try { v.srcObject = null; } catch (e) {}
         }
-        function netWaitIce(pc) {
-            return new Promise((res) => {
-                if (pc.iceGatheringState === 'complete') return res();
-                const t = setTimeout(res, 6000);
-                pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
+        function netResetFlags() {
+            net.connected = false; net.guestCfg = null; net.sentTeam = false; net.teamNote = ''; net.rtt = null;
+            net.hostAway = false; net.hostPaused = false; net.lastOver = null; net.frameT = 0; net.frameAt = 0;
+        }
+        function netAfterLeave(was) {
+            if (!was) return;
+            if (was === 'guest') { netSetGuestUI(false); if (net.myMode) gameMode = net.myMode; }
+            netOverlay(null);
+            initGame(); isRunning = roster.length > 0 || !!bossState;
+        }
+        // Sai da sala por vontade própria
+        function netLeave(msg) {
+            const was = net.role, peer = net.peer;
+            netSend({ t: 'bye' });
+            netClearTimers(); netDropLinks(250);
+            net.peer = null; if (peer) setTimeout(() => { try { peer.destroy(); } catch (e) {} }, 300);
+            netWake(false); netResetFlags();
+            net.role = null; net.code = null;
+            netSetState('idle', msg || '');
+            if (was) _addLogOrig('🌐 Você saiu da sala online.', 'text-slate-500 font-bold');
+            netAfterLeave(was);
+        }
+        // Falha: volta ao início mostrando o motivo em linguagem simples
+        function netFail(msg) {
+            const was = net.role, peer = net.peer;
+            netClearTimers(); netDropLinks(0);
+            net.peer = null; if (peer) { try { peer.destroy(); } catch (e) {} }
+            netWake(false); netResetFlags();
+            net.role = null;
+            netSetState('error', msg);
+            if (was) { _addLogOrig('🌐 ' + msg, 'text-red-600 font-bold'); }
+            if (was) showTab('online');
+            netAfterLeave(was);
+            net.msg = msg; netRender();
+        }
+        // Anfitrião: o amigo foi embora, a sala continua aberta com o mesmo código
+        function netHostGuestLeft(msg) {
+            const was = net.connected;
+            netClearTimers(); netDropLinks(300); netWake(false); netResetFlags();
+            if (net.peer && !net.peer.destroyed) netSetState('host-waiting', msg); else netSetState('idle', msg);
+            if (was) { _addLogOrig('🌐 ' + msg, 'text-amber-600 font-bold'); initGame(); isRunning = roster.length > 0 || !!bossState; }
+            else _addLogOrig('🌐 ' + msg, 'text-amber-600 font-bold');
+        }
+        function netLost() {
+            if (net.role === 'host') netHostGuestLeft('A conexão com o amigo caiu. A sala continua aberta: ele pode entrar de novo com o mesmo código.');
+            else netFail('A conexão com o anfitrião caiu. Toque em "Tentar de novo" ou peça para ele criar uma sala nova.');
+        }
+        // Batimento: percebe quando o outro lado sumiu (celular dormiu, perdeu sinal, fechou a aba)
+        function netStartHeartbeat() {
+            clearInterval(net.pingTimer); net.lastRx = Date.now();
+            net.pingTimer = setInterval(() => {
+                if (!net.conn) return;
+                netSend({ t: 'ping', ts: Date.now() });
+                if (Date.now() - net.lastRx > NET_T.dead) { netLost(); return; }
+                if (net.role === 'guest' && net.connected) netStallCheck();
+            }, NET_T.ping);
+        }
+        function netStallCheck() {
+            const v = $n('remote-video'); if (!v) return;
+            if (v.currentTime !== net.frameT) { net.frameT = v.currentTime; net.frameAt = Date.now(); return; }
+            if (!net.hostPaused && !net.hostAway && Date.now() - net.frameAt > NET_T.stall) netOverlay('⚠️ A imagem travou (internet lenta ou o anfitrião saiu da tela do jogo). Aguarde...');
+        }
+
+        // ---------- Anfitrião ----------
+        function netHostStart() {
+            if (net.state !== 'idle' && net.state !== 'error') return;
+            if (!netSupported(true)) return;
+            net.role = 'host'; net.lastRole = 'host'; net.openTries = 0; netResetFlags();
+            netSetState('host-opening');
+            netHostOpenPeer();
+        }
+        function netHostOpenPeer() {
+            const code = netRandCode(), peer = new Peer(NET_PREFIX + code, netPeerOpts());
+            net.peer = peer; net.code = code;
+            peer.on('open', () => { if (net.peer !== peer) return; net.lastCode = code; netSetState('host-waiting'); });
+            peer.on('connection', (c) => { if (net.peer === peer) netHostOnConn(c); });
+            peer.on('call', (c) => { try { c.close(); } catch (e) {} });
+            peer.on('disconnected', () => { if (net.peer === peer && !peer.destroyed) setTimeout(() => { try { if (net.peer === peer && !peer.destroyed) peer.reconnect(); } catch (e) {} }, 1500); });
+            peer.on('error', (err) => {
+                if (net.peer !== peer) return;
+                if (err && err.type === 'unavailable-id' && net.openTries++ < 10) { try { peer.destroy(); } catch (e) {} netHostOpenPeer(); return; }
+                if (net.connected) return; // com o amigo já conectado, o serviço de salas não faz mais falta
+                const soft = err && ['network', 'socket-error', 'socket-closed', 'server-error'].includes(err.type);
+                if (soft && !peer.destroyed) { net.msg = 'Sem contato com o serviço de salas. Tentando de novo...'; netRender(); setTimeout(() => { try { if (net.peer === peer && !peer.destroyed) peer.reconnect(); } catch (e) {} }, 2000); return; }
+                netFail('Não consegui criar a sala (' + netErrName(err) + '). Confira a sua internet e tente de novo.');
             });
         }
-        function netStatus(txt, ok) { const el = $n('net-status'); el.textContent = txt; el.style.color = ok === true ? '#047857' : ok === false ? '#b91c1c' : '#334155'; }
-        function netSend(o) { try { if (net.dc && net.dc.readyState === 'open') net.dc.send(JSON.stringify(o)); } catch (e) {} }
+        function netHostOnConn(conn) {
+            if (net.conn) { // sala ocupada
+                conn.on('open', () => { try { conn.send({ t: 'busy' }); } catch (e) {} setTimeout(() => { try { conn.close(); } catch (e) {} }, 300); });
+                return;
+            }
+            net.conn = conn; net.lastRx = Date.now(); net.connected = false;
+            conn.on('data', (d) => { if (net.conn === conn) netOnData(d); });
+            conn.on('close', () => { if (net.conn === conn) netHostGuestLeft(net.connected ? 'Seu amigo saiu da sala.' : 'Seu amigo saiu antes de terminar de conectar.'); });
+            conn.on('error', () => { if (net.conn === conn) netHostGuestLeft('Houve um erro na conexão com o amigo.'); });
+            net.linkTimer = setTimeout(() => {
+                if (net.conn === conn && !net.connected) { netSend({ t: 'linkfail' }); netHostGuestLeft('Não deu para ligar a tela do amigo. Normalmente é a rede (4G/5G ou Wi-Fi com bloqueio). Tentem os dois no mesmo Wi-Fi e o amigo entra de novo.'); }
+            }, NET_T.link);
+            netSetState('host-linking');
+        }
+        function netHostStartVideo(conn) {
+            let stream;
+            try { stream = canvas.captureStream(30); } catch (e) { netHostGuestLeft('Não consegui transmitir a arena neste navegador.'); return; }
+            stream.getVideoTracks().forEach(t => { try { t.contentHint = 'motion'; } catch (e) {} });
+            net.stream = stream;
+            const call = net.peer.call(conn.peer, stream); net.call = call;
+            if (!call) { netHostGuestLeft('Não consegui iniciar a transmissão para o amigo.'); return; }
+            call.on('close', () => { if (net.call === call && net.connected) netHostGuestLeft('A imagem para o amigo foi interrompida.'); });
+            call.on('error', () => { if (net.call === call && net.connected) netHostGuestLeft('A imagem para o amigo foi interrompida.'); });
+            setTimeout(() => {
+                if (net.call !== call) return; // a chamada já terminou
+                try {
+                    const pc = call.peerConnection, sender = pc && pc.getSenders().find(s => s.track && s.track.kind === 'video');
+                    if (sender) {
+                        const p = sender.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+                        p.encodings[0].maxBitrate = 2500000; p.encodings[0].scaleResolutionDownBy = Math.max(1, canvas.width / 900);
+                        const r = sender.setParameters(p); if (r && r.catch) r.catch(() => {});
+                    }
+                } catch (e) {}
+            }, 1500);
+        }
+        function netHostGoLive() {
+            clearTimeout(net.linkTimer); net.connected = true; net.lastRx = Date.now();
+            netStartHeartbeat(); netWake(true);
+            netSetState('host-live');
+            showTab('arena');
+            addLog('🌐 O amigo entrou na sala! Ele já vê a partida e pode enviar o time dele.', 'text-indigo-600 font-bold');
+            netHostTick();
+        }
 
         // Anfitrião: repassa o log para o amigo
         const _addLogOrig = addLog;
-        addLog = function (msg, cls) { _addLogOrig(msg, cls); if (net.role === 'host' && net.connected) netSend({ t: 'log', m: msg, c: cls }); };
+        addLog = function (msg, cls) { _addLogOrig(msg, cls); if (net.role === 'host' && net.connected) netSend({ t: 'log', m: String(msg).slice(0, 300), c: cls }); };
 
         // Reinício: no anfitrião junta o time do amigo; no convidado vira um pedido de reinício
         const _initGameOrig = initGame;
         initGame = function () {
-            if (net.role === 'guest') { netSend({ t: 'restart' }); return; }
+            if (net.role === 'guest' && net.connected) { netSend({ t: 'restart' }); return; }
             const g = net.role === 'host' && net.connected ? net.guestCfg : null;
             if (!g || !TYPE_ORDER.some(k => g[k] > 0)) { _initGameOrig(); return; }
             const saved = config, m = { ...config };
@@ -7032,16 +7283,75 @@
             }
             return out;
         }
+        function netTeamText(cfg) { return TYPE_ORDER.filter(k => cfg[k] > 0).map(k => `${cfg[k]}x ${TYPES[k].label}`).join(', '); }
 
         function netHostTick() {
             if (net.role !== 'host' || !net.connected) return;
             let list = [];
             try { list = roster.slice(0, 40).map(b => ({ n: b.name, c: b.color, h: Math.max(0, Math.ceil(b.hp)), m: b.maxHp, s: b.statusText ? b.statusText() : '' })); } catch (e) {}
             const over = gameOver ? winnerText.textContent : null;
-            netSend({ t: 'hud', list, mode: gameMode, over });
+            netSend({ t: 'hud', list, mode: gameMode, over, paused: !isRunning && !gameOver, away: activeTab !== 'arena' || document.hidden });
         }
-        setInterval(netHostTick, 400);
+        setInterval(netHostTick, NET_T.hudMs);
+        document.addEventListener('visibilitychange', () => {
+            if (net.connected && !document.hidden) netWake(true);
+            if (net.role === 'host' && net.connected) netHostTick();
+        });
 
+        // ---------- Convidado ----------
+        function netJoinStart(prefill) {
+            if (net.state !== 'idle' && net.state !== 'error') return;
+            net.role = null; net.lastRole = 'guest';
+            netSetState('guest-input');
+            if (prefill) $n('net-code-in').value = String(prefill).replace(/\D/g, '').slice(0, 4);
+            try { $n('net-code-in').focus(); } catch (e) {}
+        }
+        function netJoinGo() {
+            if (net.state !== 'guest-input' && net.state !== 'error') return;
+            const code = $n('net-code-in').value.replace(/\D/g, '');
+            if (code.length !== 4) { net.state = 'guest-input'; netSetState('guest-input'); $n('net-status').textContent = 'Digite os 4 números do código (exemplo: 4821).'; $n('net-status').style.color = '#b91c1c'; return; }
+            if (!netSupported(false)) return;
+            net.role = 'guest'; net.lastRole = 'guest'; net.code = code; net.lastCode = code; netResetFlags();
+            netSetState('guest-opening');
+            const peer = new Peer(netPeerOpts()); net.peer = peer;
+            net.joinTimer = setTimeout(() => { if (net.peer === peer && !net.connected) netFail('Não consegui conectar. Confira o código, veja se o anfitrião ainda está com a sala aberta e se vocês dois estão com internet. Se não resolver, tentem no mesmo Wi-Fi.'); }, NET_T.join);
+            peer.on('error', (err) => {
+                if (net.peer !== peer || net.connected) return;
+                if (err && err.type === 'peer-unavailable') netFail('Sala não encontrada. Confira os 4 números e veja se o anfitrião já criou a sala (e não saiu dela).');
+                else netFail('Erro no serviço de salas (' + netErrName(err) + '). Verifique a sua internet e tente de novo.');
+            });
+            peer.on('call', (call) => {
+                if (net.peer !== peer || net.call) { try { call.close(); } catch (e) {} return; }
+                net.call = call;
+                call.on('stream', (stream) => netGuestGotStream(stream));
+                call.on('close', () => { if (net.call === call && net.peer === peer) netFail('A imagem do anfitrião foi interrompida. Toque em "Tentar de novo".'); });
+                call.on('error', () => { if (net.call === call && net.peer === peer) netFail('A imagem do anfitrião foi interrompida. Toque em "Tentar de novo".'); });
+                call.answer();
+            });
+            peer.on('open', () => {
+                if (net.peer !== peer) return;
+                const conn = peer.connect(NET_PREFIX + code, { reliable: true, serialization: 'json' }); net.conn = conn;
+                conn.on('open', () => { if (net.conn !== conn) return; netSend({ t: 'hello', v: 2 }); netSetState('guest-linking'); });
+                conn.on('data', (d) => { if (net.conn === conn) netOnData(d); });
+                conn.on('close', () => { if (net.conn === conn) netFail(net.connected ? 'O anfitrião encerrou a sala ou a conexão caiu.' : 'A sala fechou antes de conectar. Peça para o anfitrião criar de novo.'); });
+                conn.on('error', () => { if (net.conn === conn) netFail('Houve um erro na conexão com o anfitrião.'); });
+            });
+        }
+        function netGuestGotStream(stream) {
+            const v = $n('remote-video');
+            v.srcObject = stream; v.muted = true; v.setAttribute('playsinline', '');
+            v.onplaying = () => { net.frameAt = Date.now(); if (!net.hostPaused && !net.hostAway) netOverlay(null); };
+            const p = v.play(); if (p && p.catch) p.catch(() => {});
+            clearTimeout(net.joinTimer); net.connected = true; net.myMode = gameMode; net.lastOver = null;
+            net.frameT = 0; net.frameAt = Date.now();
+            netSetGuestUI(true); pending = { ...config };
+            netStartHeartbeat(); netWake(true);
+            netOverlay('Aguardando a imagem do anfitrião...');
+            netSend({ t: 'ready' });
+            netSetState('guest-live');
+            showTab('arena');
+            _addLogOrig('🌐 Conectado à sala! Em "Lutadores" escolha seu time e toque em "Enviar meu time" (ou só assista).', 'text-indigo-600 font-bold');
+        }
         function guestHud(list) {
             hudEl.innerHTML = '';
             for (const o of list) {
@@ -7050,33 +7360,60 @@
                 card.style.opacity = o.h > 0 ? '1' : '0.45';
                 const top = document.createElement('div'); top.className = 'flex justify-between items-center gap-2 text-xs font-bold';
                 const l = document.createElement('span'); l.className = 'flex items-center gap-1.5 min-w-0';
-                const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = o.c;
-                const nm = document.createElement('span'); nm.className = 'truncate'; nm.textContent = o.n; l.append(dot, nm);
-                const hp = document.createElement('span'); hp.className = 'mono text-slate-500 shrink-0'; hp.textContent = `${o.h} / ${o.m} HP`;
+                const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = String(o.c).replace(/[^#a-zA-Z0-9(),. %]/g, '');
+                const nm = document.createElement('span'); nm.className = 'truncate'; nm.textContent = String(o.n).slice(0, 60); l.append(dot, nm);
+                const hp = document.createElement('span'); hp.className = 'mono text-slate-500 shrink-0'; hp.textContent = `${Number(o.h) || 0} / ${Number(o.m) || 0} HP`;
                 top.append(l, hp);
                 const bar = document.createElement('div'); bar.className = 'bar';
-                const fill = document.createElement('div'); fill.style.width = `${Math.max(0, Math.min(100, o.h / (o.m || 1) * 100))}%`; fill.style.background = o.c; bar.appendChild(fill);
-                const st = document.createElement('div'); st.className = 'text-[11px] text-slate-500 truncate'; st.textContent = o.s || '';
+                const fill = document.createElement('div'); fill.style.width = `${Math.max(0, Math.min(100, (Number(o.h) || 0) / (Number(o.m) || 1) * 100))}%`; fill.style.background = dot.style.background; bar.appendChild(fill);
+                const st = document.createElement('div'); st.className = 'text-[11px] text-slate-500 truncate'; st.textContent = String(o.s || '').slice(0, 80);
                 card.append(top, bar, st); hudEl.appendChild(card);
             }
         }
 
-        function netHandle(msg) {
-            if (msg.t === 'log' && net.role === 'guest') _addLogOrig(String(msg.m), msg.c || 'text-slate-600');
-            else if (msg.t === 'hud' && net.role === 'guest') {
-                guestHud(msg.list || []);
-                if (msg.mode && msg.mode !== gameMode) { gameMode = msg.mode; pendingMode = msg.mode; setModeUI(); if (activeTab === 'config') renderConfig(); }
-                if (msg.over !== net.lastOver) {
-                    net.lastOver = msg.over;
-                    if (msg.over) { winnerText.textContent = msg.over; gameOverOverlay.classList.remove('hidden'); gameOverOverlay.classList.add('flex'); }
-                    else { gameOverOverlay.classList.add('hidden'); gameOverOverlay.classList.remove('flex'); }
+        // ---------- Mensagens ----------
+        function netOnData(msg) {
+            if (!msg || typeof msg !== 'object') return;
+            net.lastRx = Date.now();
+            if (msg.t === 'ping') { netSend({ t: 'pong', ts: msg.ts }); return; }
+            if (msg.t === 'pong') { if (typeof msg.ts === 'number') { net.rtt = Math.max(0, Date.now() - msg.ts); if (net.connected) { $n('net-info').textContent = `Conexão: ${netQuality()}`; netRenderBanner(); } } return; }
+            if (net.role === 'host') {
+                if (msg.t === 'hello') { netSend({ t: 'welcome', mode: gameMode }); netHostStartVideo(net.conn); }
+                else if (msg.t === 'ready') { if (!net.connected) netHostGoLive(); }
+                else if (msg.t === 'bye') netHostGuestLeft('Seu amigo saiu da sala.');
+                else if (msg.t === 'team' && net.connected) {
+                    net.guestCfg = netSanitizeTeam(msg.cfg);
+                    const nome = netTeamText(net.guestCfg); net.teamNote = nome;
+                    addLog(`🌐 O amigo enviou o time: ${nome || 'nenhum (só assistindo)'}. Reiniciando a partida!`, 'text-indigo-600 font-bold');
+                    showTab('arena'); initGame(); isRunning = roster.length > 0;
+                    netSend({ t: 'team-ack', text: nome, started: roster.length > 0 });
+                    netRender();
+                } else if (msg.t === 'restart' && net.connected) { showTab('arena'); initGame(); isRunning = roster.length > 0; }
+            } else if (net.role === 'guest') {
+                if (msg.t === 'linkfail') netFail('Não consegui receber a tela do anfitrião. Normalmente é a rede (4G/5G ou Wi-Fi com bloqueio). Tentem os dois no mesmo Wi-Fi e toque em "Tentar de novo".');
+                else if (msg.t === 'busy') netFail('Essa sala já tem um amigo conectado. Se era você, espere uns 10 segundos e tente de novo.');
+                else if (msg.t === 'bye') netFail('O anfitrião encerrou a sala.');
+                else if (msg.t === 'log' && net.connected) _addLogOrig(String(msg.m).slice(0, 300), String(msg.c || 'text-slate-600').replace(/[^a-z0-9\- ]/gi, ''));
+                else if (msg.t === 'team-ack') {
+                    net.sentTeam = true; net.teamNote = String(msg.text || '').slice(0, 200) || 'só assistindo'; netRender();
+                    if (!msg.started) _addLogOrig('🌐 O duelo precisa de pelo menos 2 lutadores no total (somando os dois times). Escolham mais lutadores.', 'text-amber-600 font-bold');
                 }
-            } else if (msg.t === 'team' && net.role === 'host') {
-                net.guestCfg = netSanitizeTeam(msg.cfg);
-                const nome = TYPE_ORDER.filter(k => net.guestCfg[k] > 0).map(k => `${net.guestCfg[k]}x ${TYPES[k].label}`).join(', ');
-                addLog(`🌐 O amigo enviou o time: ${nome || 'nenhum (só assistindo)'}. Reiniciando a partida!`, 'text-indigo-600 font-bold');
-                showTab('arena'); initGame(); isRunning = true;
-            } else if (msg.t === 'restart' && net.role === 'host') { showTab('arena'); initGame(); isRunning = true; }
+                else if (msg.t === 'hud' && net.connected) {
+                    const list = Array.isArray(msg.list) ? msg.list.slice(0, 40) : [];
+                    guestHud(list);
+                    net.hostPaused = !!msg.paused; net.hostAway = !!msg.away;
+                    if (msg.mode && ['duel', 'boss', 'lab'].includes(msg.mode) && msg.mode !== gameMode) { gameMode = msg.mode; pendingMode = msg.mode; setModeUI(); if (activeTab === 'config') renderConfig(); }
+                    if (msg.over !== net.lastOver) {
+                        net.lastOver = msg.over;
+                        if (msg.over) { winnerText.textContent = String(msg.over).slice(0, 120); gameOverOverlay.classList.remove('hidden'); gameOverOverlay.classList.add('flex'); }
+                        else { gameOverOverlay.classList.add('hidden'); gameOverOverlay.classList.remove('flex'); }
+                    }
+                    if (msg.away) netOverlay('O anfitrião está em outra tela do jogo ou outro app. A partida está parada até ele voltar.');
+                    else if (list.length === 0) netOverlay('Ninguém escolheu lutadores ainda. Toque em "Lutadores", escolha seu time e envie.');
+                    else if (msg.paused) netOverlay('⏸ Partida pausada pelo anfitrião.');
+                    else if (Date.now() - net.frameAt < NET_T.stall) netOverlay(null);
+                }
+            }
         }
 
         function netSetGuestUI(on) {
@@ -7087,163 +7424,47 @@
             $n('config-apply').textContent = on ? 'Enviar meu time' : 'Aplicar e reiniciar';
         }
 
-        function netWire(dc) {
-            net.dc = dc;
-            dc.onopen = () => {
-                net.connected = true; clearTimeout(net.joinTimer); netCloseSignal();
-                $n('net-leave').classList.remove('hidden'); $n('net-choose').classList.add('hidden');
-                $n('net-host-box').classList.add('hidden'); $n('net-join-box').classList.add('hidden');
-                if (net.pendingRole === 'host') {
-                    net.role = 'host'; netStatus('✅ Amigo conectado! Ele vê sua partida ao vivo.', true);
-                    try {
-                        const p = net.sender.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}];
-                        p.encodings[0].maxBitrate = 2500000; p.encodings[0].scaleResolutionDownBy = Math.max(1, canvas.width / 900);
-                        net.sender.setParameters(p);
-                    } catch (e) {}
-                    showTab('arena'); addLog('🌐 O amigo entrou na sala! Ele já vê a partida e pode enviar o time dele.', 'text-indigo-600 font-bold');
-                    netHostTick();
-                } else {
-                    net.role = 'guest'; netStatus('✅ Conectado! Você vê a partida do anfitrião ao vivo.', true);
-                    net.lastOver = null; net.myMode = gameMode; netSetGuestUI(true); pending = { ...config }; showTab('arena');
-                    _addLogOrig('🌐 Conectado à sala! Em "Lutadores" escolha seu time e toque em "Enviar meu time" (ou só assista).', 'text-indigo-600 font-bold');
-                }
-            };
-            dc.onmessage = (e) => { try { netHandle(JSON.parse(e.data)); } catch (err) {} };
-            dc.onclose = () => netLeave('A conexão foi encerrada.');
+        // ---------- Convite ----------
+        function netInviteLink() { return location.href.split('#')[0].split('?')[0] + '#sala=' + net.code; }
+        function netInviteText() { return `🎮 Vem jogar Arena Duelo comigo!\n1) Abra: ${netInviteLink()}\n2) Toque em "Entrar em sala" (aba 🌐 Online)\n3) O código da sala é: ${net.code}`; }
+        async function netCopyText(txt, okMsg) {
+            try { await navigator.clipboard.writeText(txt); } catch (e) {
+                const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+                try { document.execCommand('copy'); } catch (e2) {} ta.remove();
+            }
+            const el = $n('net-status'); el.textContent = okMsg; el.style.color = '#047857';
+            setTimeout(() => netRender(), 2200);
         }
-
-        function netNewPc() {
-            const pc = new RTCPeerConnection(NET_ICE); net.pc = pc;
-            pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') netLeave('A conexão falhou ou foi encerrada.'); };
-            return pc;
+        async function netShare() {
+            if (!net.code) return;
+            if (navigator.share) { try { await navigator.share({ text: netInviteText() }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+            netCopyText(netInviteText(), 'Convite copiado! Cole numa conversa com o seu amigo. ✅');
         }
-
-        function netLeave(msg) {
-            const was = net.role;
-            try { if (net.dc) { net.dc.onclose = null; net.dc.close(); } } catch (e) {}
-            try { if (net.pc) { net.pc.onconnectionstatechange = null; net.pc.close(); } } catch (e) {}
-            if (was === 'guest' && net.myMode) gameMode = net.myMode;
-            net.pc = null; net.dc = null; net.connected = false; net.role = null; net.pendingRole = null; net.guestCfg = null; net.sender = null;
-            netSetGuestUI(false); $n('remote-video').srcObject = null;
-            $n('net-leave').classList.add('hidden'); $n('net-choose').classList.remove('hidden');
-            $n('net-host-box').classList.add('hidden'); $n('net-join-box').classList.add('hidden');
-            netCloseSignal(); clearTimeout(net.joinTimer); $n('net-code').textContent = '----'; $n('net-code-in').value = ''; $n('net-join-go').disabled = false;
-            netStatus(msg || 'Desconectado.', false);
-            if (was) { _addLogOrig('🌐 Modo online encerrado.', 'text-slate-500 font-bold'); initGame(); isRunning = true; }
+        function netCheckInviteLink() {
+            const m = /sala=(\d{4})/.exec(location.hash || '');
+            if (!m) return;
+            showTab('online'); netJoinStart(m[1]);
         }
-
-        // ---- Sala por código de 4 dígitos (PeerJS só serve para o amigo achar a sala; o jogo continua direto entre os aparelhos) ----
-        const NET_PREFIX = 'arenaduelo-';
-        function netRandCode() { return String(Math.floor(Math.random() * 10000)).padStart(4, '0'); }
-        function netCloseSignal() {
-            try { if (net.sigConn) net.sigConn.close(); } catch (e) {}
-            try { if (net.peer) net.peer.destroy(); } catch (e) {}
-            net.sigConn = null; net.peer = null;
-        }
-        function netNoPeerJs() { netStatus('Não consegui carregar o serviço de salas (precisa de internet). Recarregue a página.', false); }
-
-        async function netHostStart() {
-            if (!window.RTCPeerConnection || !canvas.captureStream) { netStatus('Este navegador não suporta o modo online.', false); return; }
-            if (!window.Peer) { netNoPeerJs(); return; }
-            try {
-                netStatus('Criando a sala...'); $n('net-choose').classList.add('hidden'); $n('net-leave').classList.remove('hidden'); $n('net-host-box').classList.remove('hidden');
-                $n('net-code').textContent = '----';
-                net.pendingRole = 'host';
-                const pc = netNewPc(), stream = canvas.captureStream(30);
-                stream.getVideoTracks().forEach(t => { try { t.contentHint = 'motion'; } catch (e) {} net.sender = pc.addTrack(t, stream); });
-                netWire(pc.createDataChannel('game'));
-                net.offerPromise = (async () => { await pc.setLocalDescription(await pc.createOffer()); await netWaitIce(pc); return netEncode(pc.localDescription); })();
-                net.offerPromise.catch(() => {});
-                netOpenRoom(0);
-            } catch (e) { netLeave('Erro ao criar a sala: ' + e.message); }
-        }
-        function netOpenRoom(tries) {
-            const code = netRandCode(), peer = new Peer(NET_PREFIX + code);
-            net.peer = peer;
-            peer.on('open', () => { if (net.peer !== peer) return; $n('net-code').textContent = code; netStatus('Sala criada! Diga o código ao amigo e aguarde ele entrar.', true); });
-            peer.on('connection', (conn) => {
-                if (net.peer !== peer) return;
-                if (net.sigConn) { conn.on('open', () => { try { conn.close(); } catch (e) {} }); return; }
-                net.sigConn = conn;
-                conn.on('open', async () => {
-                    netStatus('Amigo encontrado! Conectando...');
-                    try { conn.send({ offer: await net.offerPromise }); } catch (e) { netLeave('Erro ao conectar: ' + e.message); }
-                });
-                conn.on('data', async (d) => {
-                    if (!d || !d.answer || !net.pc) return;
-                    try { await net.pc.setRemoteDescription(await netDecode(d.answer)); }
-                    catch (e) { netStatus('Falha ao conectar. Toque em Desconectar e crie a sala de novo.', false); }
-                });
-                conn.on('close', () => { if (!net.connected && net.sigConn === conn) { net.sigConn = null; netStatus('O amigo saiu antes de conectar. Aguardando...'); } });
-            });
-            peer.on('disconnected', () => { if (!net.connected && net.peer === peer && !peer.destroyed) { try { peer.reconnect(); } catch (e) {} } });
-            peer.on('error', (err) => {
-                if (net.peer !== peer || net.connected) return;
-                if (err.type === 'unavailable-id' && tries < 8) { try { peer.destroy(); } catch (e) {} netOpenRoom(tries + 1); return; }
-                netLeave('Erro no serviço de salas (' + err.type + '). Verifique a internet e tente de novo.');
-            });
-        }
-
-        function netJoinStart() {
-            if (!window.RTCPeerConnection) { netStatus('Este navegador não suporta o modo online.', false); return; }
-            if (!window.Peer) { netNoPeerJs(); return; }
-            $n('net-choose').classList.add('hidden'); $n('net-leave').classList.remove('hidden'); $n('net-join-box').classList.remove('hidden');
-            netStatus('Digite o código de 4 números que o anfitrião mostrou.');
-            try { $n('net-code-in').focus(); } catch (e) {}
-        }
-        async function netMakeAnswer(offerCode) {
-            const offer = await netDecode(offerCode), pc = netNewPc();
-            pc.ontrack = (e) => { const v = $n('remote-video'); v.srcObject = e.streams[0] || new MediaStream([e.track]); v.muted = true; v.play().catch(() => {}); };
-            pc.ondatachannel = (e) => netWire(e.channel);
-            await pc.setRemoteDescription(offer);
-            await pc.setLocalDescription(await pc.createAnswer());
-            await netWaitIce(pc);
-            return netEncode(pc.localDescription);
-        }
-        function netJoinGo() {
-            const code = $n('net-code-in').value.replace(/\D/g, '');
-            if (code.length !== 4) { netStatus('Digite os 4 números do código.', false); return; }
-            if (!window.Peer) { netNoPeerJs(); return; }
-            const btn = $n('net-join-go');
-            netCloseSignal(); clearTimeout(net.joinTimer);
-            net.pendingRole = 'guest'; btn.disabled = true;
-            netStatus('Procurando a sala ' + code + '...');
-            let done = false;
-            const fail = (m) => {
-                if (done || net.connected) return; done = true; clearTimeout(net.joinTimer);
-                netCloseSignal();
-                if (net.pc) { try { net.pc.onconnectionstatechange = null; net.pc.close(); } catch (e) {} net.pc = null; }
-                btn.disabled = false; netStatus(m, false);
-            };
-            net.joinTimer = setTimeout(() => fail('Não consegui conectar. Confira o código e se o anfitrião está com a sala aberta.'), 25000);
-            const peer = new Peer(); net.peer = peer;
-            peer.on('error', (err) => { if (net.peer !== peer) return; fail(err.type === 'peer-unavailable' ? 'Sala não encontrada. Confira o código.' : 'Erro no serviço de salas (' + err.type + ').'); });
-            peer.on('open', () => {
-                if (net.peer !== peer) return;
-                const conn = peer.connect(NET_PREFIX + code, { reliable: true }); net.sigConn = conn;
-                conn.on('open', () => { netStatus('Sala encontrada! Conectando...'); try { conn.send({ hello: 1 }); } catch (e) {} });
-                conn.on('data', async (d) => {
-                    if (!d || !d.offer || net.pc) return;
-                    try { conn.send({ answer: await netMakeAnswer(d.offer) }); }
-                    catch (e) { fail('Erro ao conectar: ' + e.message); }
-                });
-            });
-        }
-        async function netCopy(id) { const el = $n(id); el.select(); try { await navigator.clipboard.writeText(el.value); netStatus('Código copiado! ✅', true); } catch (e) { document.execCommand && document.execCommand('copy'); netStatus('Código copiado (ou selecionado).', true); } }
-        async function netShare(id) { const v = $n(id).value; if (navigator.share) { try { await navigator.share({ text: v }); } catch (e) {} } else netCopy(id); }
-        async function netPaste(id) { try { $n(id).value = await navigator.clipboard.readText(); } catch (e) { netStatus('Não consegui colar automaticamente: segure no campo e cole.', false); } }
 
         $n('net-host-btn').addEventListener('click', netHostStart);
-        $n('net-join-btn').addEventListener('click', netJoinStart);
+        $n('net-join-btn').addEventListener('click', () => netJoinStart());
         $n('net-join-go').addEventListener('click', netJoinGo);
+        $n('net-retry').addEventListener('click', () => { if (net.lastCode) { $n('net-code-in').value = net.lastCode; netJoinGo(); } });
         $n('net-code-in').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
         $n('net-code-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') netJoinGo(); });
-        $n('net-leave').addEventListener('click', () => netLeave('Desconectado.'));
+        $n('net-leave').addEventListener('click', () => { if (net.role) netLeave(); else { netResetFlags(); net.role = null; netSetState('idle'); } });
+        $n('net-share').addEventListener('click', netShare);
+        $n('net-copy').addEventListener('click', () => { if (net.code) netCopyText(net.code, 'Código copiado! ✅'); });
+        $n('net-pick-team').addEventListener('click', () => showTab('config'));
         $n('tab-btn-online').addEventListener('click', () => showTab('online'));
+        window.addEventListener('beforeunload', () => { try { netSend({ t: 'bye' }); } catch (e) {} });
+        netRender();
 
         window.onload = function() {
             showTab('arena');
             initGame();
+            if (roster.length === 0) showTab('config'); // nada pre-selecionado: o jogador escolhe
+            netCheckInviteLink();
             requestAnimationFrame(gameLoop);
         };
     </script>
