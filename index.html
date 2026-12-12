@@ -6,6 +6,7 @@
     <title>Arena Duelo 2D - Lutadores</title>
     <meta name="claude:search" content="Jogo de arena 2D em que bolas lutadoras se enfrentam sozinhas: Futebol, Zumbi Líder, Scripter, Medo, Elétrica, Gelo, Aliada (curandeira com vínculo da morte) e Gancho (fisga e arremessa na parede). Você escolhe os lutadores, assiste ao duelo e vence a última bola de pé. Visual claro, parecido com simulações de bolas quicando.">
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <style>
@@ -161,28 +162,22 @@
             <div class="card rounded-2xl p-5 flex flex-col gap-4 w-full">
                 <div>
                     <h2 class="text-lg font-black">🌐 Modo Online</h2>
-                    <p class="text-sm text-slate-500">Conexão direta entre dois aparelhos (sem servidor): vocês trocam um código. O anfitrião roda a partida e o amigo vê tudo ao vivo.</p>
+                    <p class="text-sm text-slate-500">Um cria a sala e recebe um código de 4 números; o amigo só digita esse código para entrar. O anfitrião roda a partida e o amigo vê tudo ao vivo.</p>
                 </div>
                 <div id="net-status" class="chip rounded-2xl p-3 text-sm font-bold">Desconectado.</div>
                 <div id="net-choose" class="flex gap-2">
                     <button id="net-host-btn" class="btn-primary flex-1 px-4 py-2.5 rounded-xl font-bold">Criar sala</button>
                     <button id="net-join-btn" class="btn-ghost flex-1 px-4 py-2.5 rounded-xl font-bold">Entrar em sala</button>
                 </div>
-                <div id="net-host-box" class="hidden flex flex-col gap-2">
-                    <div class="text-xs font-bold text-slate-500 uppercase tracking-widest">1) Seu código (mande para o amigo)</div>
-                    <textarea id="net-offer" readonly rows="3" class="mono text-[11px] rounded-xl border border-slate-300 p-2 w-full" placeholder="Gerando..."></textarea>
-                    <div class="flex gap-2"><button id="net-offer-copy" class="btn-ghost px-4 py-2 rounded-xl font-bold">Copiar</button><button id="net-offer-share" class="btn-ghost px-4 py-2 rounded-xl font-bold">Compartilhar</button></div>
-                    <div class="text-xs font-bold text-slate-500 uppercase tracking-widest mt-2">2) Cole a resposta do amigo</div>
-                    <textarea id="net-answer-in" rows="3" class="mono text-[11px] rounded-xl border border-slate-300 p-2 w-full" placeholder="Cole aqui o código de resposta"></textarea>
-                    <div class="flex gap-2"><button id="net-answer-paste" class="btn-ghost px-4 py-2 rounded-xl font-bold">Colar</button><button id="net-answer-go" class="btn-primary px-4 py-2 rounded-xl font-bold">Conectar</button></div>
+                <div id="net-host-box" class="hidden flex flex-col gap-2 items-center">
+                    <div class="text-xs font-bold text-slate-500 uppercase tracking-widest">Código da sala (diga para o amigo)</div>
+                    <div id="net-code" class="mono text-5xl font-black text-indigo-600 py-2" style="letter-spacing:0.3em;padding-left:0.3em">----</div>
+                    <div class="text-xs text-slate-500">Fique nesta tela até o amigo entrar.</div>
                 </div>
                 <div id="net-join-box" class="hidden flex flex-col gap-2">
-                    <div class="text-xs font-bold text-slate-500 uppercase tracking-widest">1) Cole o código do anfitrião</div>
-                    <textarea id="net-offer-in" rows="3" class="mono text-[11px] rounded-xl border border-slate-300 p-2 w-full" placeholder="Cole aqui o código da sala"></textarea>
-                    <div class="flex gap-2"><button id="net-offer-paste" class="btn-ghost px-4 py-2 rounded-xl font-bold">Colar</button><button id="net-offer-go" class="btn-primary px-4 py-2 rounded-xl font-bold">Gerar resposta</button></div>
-                    <div class="text-xs font-bold text-slate-500 uppercase tracking-widest mt-2">2) Sua resposta (mande para o anfitrião)</div>
-                    <textarea id="net-answer-out" readonly rows="3" class="mono text-[11px] rounded-xl border border-slate-300 p-2 w-full" placeholder="Aparece aqui depois de gerar"></textarea>
-                    <div class="flex gap-2"><button id="net-answer-out-copy" class="btn-ghost px-4 py-2 rounded-xl font-bold">Copiar</button><button id="net-answer-out-share" class="btn-ghost px-4 py-2 rounded-xl font-bold">Compartilhar</button></div>
+                    <div class="text-xs font-bold text-slate-500 uppercase tracking-widest">Digite o código de 4 números</div>
+                    <input id="net-code-in" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000" class="mono text-3xl text-center font-black rounded-xl border border-slate-300 p-3 w-full" style="letter-spacing:0.3em">
+                    <button id="net-join-go" class="btn-primary px-4 py-2.5 rounded-xl font-bold">Entrar</button>
                 </div>
                 <button id="net-leave" class="hidden btn-ghost px-4 py-2.5 rounded-xl font-bold">Desconectar</button>
                 <div class="text-xs text-slate-500 leading-relaxed">
@@ -190,7 +185,7 @@
                     ⚔️ <b>Duelo:</b> cada um escolhe seu time; o amigo toca em "Enviar meu time" e os dois times lutam (o dele aparece com "Amigo").<br>
                     🧪 <b>Laboratório / 👹 Boss:</b> o time do amigo entra junto com o seu, em cooperação.<br>
                     👀 <b>Só assistir:</b> o amigo apenas não envia time e acompanha ao vivo.<br>
-                    O anfitrião precisa deixar o app aberto na aba Arena. Em algumas redes (4G/5G, Wi-Fi de empresa) a conexão direta pode falhar; tente outra rede.
+                    O anfitrião precisa deixar o app aberto na aba Arena, e os dois precisam de internet. Em algumas redes (4G/5G, Wi-Fi de empresa) a conexão direta pode falhar; tente outra rede.
                 </div>
             </div>
         </section>
@@ -7095,7 +7090,7 @@
         function netWire(dc) {
             net.dc = dc;
             dc.onopen = () => {
-                net.connected = true;
+                net.connected = true; clearTimeout(net.joinTimer); netCloseSignal();
                 $n('net-leave').classList.remove('hidden'); $n('net-choose').classList.add('hidden');
                 $n('net-host-box').classList.add('hidden'); $n('net-join-box').classList.add('hidden');
                 if (net.pendingRole === 'host') {
@@ -7132,46 +7127,107 @@
             netSetGuestUI(false); $n('remote-video').srcObject = null;
             $n('net-leave').classList.add('hidden'); $n('net-choose').classList.remove('hidden');
             $n('net-host-box').classList.add('hidden'); $n('net-join-box').classList.add('hidden');
-            $n('net-offer').value = ''; $n('net-answer-in').value = ''; $n('net-offer-in').value = ''; $n('net-answer-out').value = '';
+            netCloseSignal(); clearTimeout(net.joinTimer); $n('net-code').textContent = '----'; $n('net-code-in').value = ''; $n('net-join-go').disabled = false;
             netStatus(msg || 'Desconectado.', false);
             if (was) { _addLogOrig('🌐 Modo online encerrado.', 'text-slate-500 font-bold'); initGame(); isRunning = true; }
         }
 
+        // ---- Sala por código de 4 dígitos (PeerJS só serve para o amigo achar a sala; o jogo continua direto entre os aparelhos) ----
+        const NET_PREFIX = 'arenaduelo-';
+        function netRandCode() { return String(Math.floor(Math.random() * 10000)).padStart(4, '0'); }
+        function netCloseSignal() {
+            try { if (net.sigConn) net.sigConn.close(); } catch (e) {}
+            try { if (net.peer) net.peer.destroy(); } catch (e) {}
+            net.sigConn = null; net.peer = null;
+        }
+        function netNoPeerJs() { netStatus('Não consegui carregar o serviço de salas (precisa de internet). Recarregue a página.', false); }
+
         async function netHostStart() {
             if (!window.RTCPeerConnection || !canvas.captureStream) { netStatus('Este navegador não suporta o modo online.', false); return; }
+            if (!window.Peer) { netNoPeerJs(); return; }
             try {
                 netStatus('Criando a sala...'); $n('net-choose').classList.add('hidden'); $n('net-leave').classList.remove('hidden'); $n('net-host-box').classList.remove('hidden');
+                $n('net-code').textContent = '----';
                 net.pendingRole = 'host';
                 const pc = netNewPc(), stream = canvas.captureStream(30);
                 stream.getVideoTracks().forEach(t => { try { t.contentHint = 'motion'; } catch (e) {} net.sender = pc.addTrack(t, stream); });
                 netWire(pc.createDataChannel('game'));
-                await pc.setLocalDescription(await pc.createOffer());
-                await netWaitIce(pc);
-                $n('net-offer').value = await netEncode(pc.localDescription);
-                netStatus('1) Envie o código abaixo para o amigo. 2) Cole a resposta dele no passo 2.');
+                net.offerPromise = (async () => { await pc.setLocalDescription(await pc.createOffer()); await netWaitIce(pc); return netEncode(pc.localDescription); })();
+                net.offerPromise.catch(() => {});
+                netOpenRoom(0);
             } catch (e) { netLeave('Erro ao criar a sala: ' + e.message); }
         }
-        async function netHostConnect() {
-            try { netStatus('Conectando...'); await net.pc.setRemoteDescription(await netDecode($n('net-answer-in').value)); }
-            catch (e) { netStatus('Código de resposta inválido. Peça para o amigo copiar de novo.', false); }
+        function netOpenRoom(tries) {
+            const code = netRandCode(), peer = new Peer(NET_PREFIX + code);
+            net.peer = peer;
+            peer.on('open', () => { if (net.peer !== peer) return; $n('net-code').textContent = code; netStatus('Sala criada! Diga o código ao amigo e aguarde ele entrar.', true); });
+            peer.on('connection', (conn) => {
+                if (net.peer !== peer) return;
+                if (net.sigConn) { conn.on('open', () => { try { conn.close(); } catch (e) {} }); return; }
+                net.sigConn = conn;
+                conn.on('open', async () => {
+                    netStatus('Amigo encontrado! Conectando...');
+                    try { conn.send({ offer: await net.offerPromise }); } catch (e) { netLeave('Erro ao conectar: ' + e.message); }
+                });
+                conn.on('data', async (d) => {
+                    if (!d || !d.answer || !net.pc) return;
+                    try { await net.pc.setRemoteDescription(await netDecode(d.answer)); }
+                    catch (e) { netStatus('Falha ao conectar. Toque em Desconectar e crie a sala de novo.', false); }
+                });
+                conn.on('close', () => { if (!net.connected && net.sigConn === conn) { net.sigConn = null; netStatus('O amigo saiu antes de conectar. Aguardando...'); } });
+            });
+            peer.on('disconnected', () => { if (!net.connected && net.peer === peer && !peer.destroyed) { try { peer.reconnect(); } catch (e) {} } });
+            peer.on('error', (err) => {
+                if (net.peer !== peer || net.connected) return;
+                if (err.type === 'unavailable-id' && tries < 8) { try { peer.destroy(); } catch (e) {} netOpenRoom(tries + 1); return; }
+                netLeave('Erro no serviço de salas (' + err.type + '). Verifique a internet e tente de novo.');
+            });
         }
+
         function netJoinStart() {
             if (!window.RTCPeerConnection) { netStatus('Este navegador não suporta o modo online.', false); return; }
+            if (!window.Peer) { netNoPeerJs(); return; }
             $n('net-choose').classList.add('hidden'); $n('net-leave').classList.remove('hidden'); $n('net-join-box').classList.remove('hidden');
-            netStatus('Cole o código que o anfitrião enviou e toque em "Gerar resposta".');
+            netStatus('Digite o código de 4 números que o anfitrião mostrou.');
+            try { $n('net-code-in').focus(); } catch (e) {}
         }
-        async function netJoinMake() {
-            try {
-                netStatus('Gerando resposta...'); net.pendingRole = 'guest';
-                const offer = await netDecode($n('net-offer-in').value), pc = netNewPc();
-                pc.ontrack = (e) => { const v = $n('remote-video'); v.srcObject = e.streams[0] || new MediaStream([e.track]); v.muted = true; v.play().catch(() => {}); };
-                pc.ondatachannel = (e) => netWire(e.channel);
-                await pc.setRemoteDescription(offer);
-                await pc.setLocalDescription(await pc.createAnswer());
-                await netWaitIce(pc);
-                $n('net-answer-out').value = await netEncode(pc.localDescription);
-                netStatus('Copie a resposta abaixo e mande para o anfitrião. Aguarde ele conectar.');
-            } catch (e) { netStatus('Código inválido ou erro: ' + e.message, false); }
+        async function netMakeAnswer(offerCode) {
+            const offer = await netDecode(offerCode), pc = netNewPc();
+            pc.ontrack = (e) => { const v = $n('remote-video'); v.srcObject = e.streams[0] || new MediaStream([e.track]); v.muted = true; v.play().catch(() => {}); };
+            pc.ondatachannel = (e) => netWire(e.channel);
+            await pc.setRemoteDescription(offer);
+            await pc.setLocalDescription(await pc.createAnswer());
+            await netWaitIce(pc);
+            return netEncode(pc.localDescription);
+        }
+        function netJoinGo() {
+            const code = $n('net-code-in').value.replace(/\D/g, '');
+            if (code.length !== 4) { netStatus('Digite os 4 números do código.', false); return; }
+            if (!window.Peer) { netNoPeerJs(); return; }
+            const btn = $n('net-join-go');
+            netCloseSignal(); clearTimeout(net.joinTimer);
+            net.pendingRole = 'guest'; btn.disabled = true;
+            netStatus('Procurando a sala ' + code + '...');
+            let done = false;
+            const fail = (m) => {
+                if (done || net.connected) return; done = true; clearTimeout(net.joinTimer);
+                netCloseSignal();
+                if (net.pc) { try { net.pc.onconnectionstatechange = null; net.pc.close(); } catch (e) {} net.pc = null; }
+                btn.disabled = false; netStatus(m, false);
+            };
+            net.joinTimer = setTimeout(() => fail('Não consegui conectar. Confira o código e se o anfitrião está com a sala aberta.'), 25000);
+            const peer = new Peer(); net.peer = peer;
+            peer.on('error', (err) => { if (net.peer !== peer) return; fail(err.type === 'peer-unavailable' ? 'Sala não encontrada. Confira o código.' : 'Erro no serviço de salas (' + err.type + ').'); });
+            peer.on('open', () => {
+                if (net.peer !== peer) return;
+                const conn = peer.connect(NET_PREFIX + code, { reliable: true }); net.sigConn = conn;
+                conn.on('open', () => { netStatus('Sala encontrada! Conectando...'); try { conn.send({ hello: 1 }); } catch (e) {} });
+                conn.on('data', async (d) => {
+                    if (!d || !d.offer || net.pc) return;
+                    try { conn.send({ answer: await netMakeAnswer(d.offer) }); }
+                    catch (e) { fail('Erro ao conectar: ' + e.message); }
+                });
+            });
         }
         async function netCopy(id) { const el = $n(id); el.select(); try { await navigator.clipboard.writeText(el.value); netStatus('Código copiado! ✅', true); } catch (e) { document.execCommand && document.execCommand('copy'); netStatus('Código copiado (ou selecionado).', true); } }
         async function netShare(id) { const v = $n(id).value; if (navigator.share) { try { await navigator.share({ text: v }); } catch (e) {} } else netCopy(id); }
@@ -7179,12 +7235,10 @@
 
         $n('net-host-btn').addEventListener('click', netHostStart);
         $n('net-join-btn').addEventListener('click', netJoinStart);
-        $n('net-answer-go').addEventListener('click', netHostConnect);
-        $n('net-offer-go').addEventListener('click', netJoinMake);
+        $n('net-join-go').addEventListener('click', netJoinGo);
+        $n('net-code-in').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
+        $n('net-code-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') netJoinGo(); });
         $n('net-leave').addEventListener('click', () => netLeave('Desconectado.'));
-        $n('net-offer-copy').addEventListener('click', () => netCopy('net-offer')); $n('net-offer-share').addEventListener('click', () => netShare('net-offer'));
-        $n('net-answer-out-copy').addEventListener('click', () => netCopy('net-answer-out')); $n('net-answer-out-share').addEventListener('click', () => netShare('net-answer-out'));
-        $n('net-answer-paste').addEventListener('click', () => netPaste('net-answer-in')); $n('net-offer-paste').addEventListener('click', () => netPaste('net-offer-in'));
         $n('tab-btn-online').addEventListener('click', () => showTab('online'));
 
         window.onload = function() {
