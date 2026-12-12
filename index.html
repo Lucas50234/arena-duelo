@@ -480,69 +480,72 @@ function loop(){
 }
 loop();
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script>
 (()=>{
-const uid=Math.random().toString(36).slice(2,8),st={code:'',host:false,hid:'',db:null,un:[],hb:0,iv:0,iv2:0,had:0,go:0,ps:[],rem:{},av:{},g:null};
+const uid=Math.random().toString(36).slice(2,8),st={code:'',host:false,peer:null,conns:[],hc:null,pls:[],go:0,rem:{},av:{},lastM:0,hid:'',iv:0,hv:0};
 const err=m=>$('le').textContent=m||'';
 const NM=()=>($('nm').value.trim()||'Jogador').slice(0,14);
 const audio=()=>{try{if(!ac)initAudio();else ac.resume()}catch(e){}};
-const BAD='Online indisponível aqui. Abra o link publicado do jogo, logado no Claude.';
-async function ini(){if(!st.db&&window.claude)st.db=await claude.use('db');if(!st.db)throw 0}
+const BAD='Não consegui conectar ao servidor de salas. Verifique a internet.',HG='O anfitrião saiu. A sala foi encerrada.';
 function ui(inl){$('lob').hidden=!inl;$('lcj').hidden=inl;$('go').style.display=inl?'none':''}
 function mb(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const fresh=()=>st.ps.filter(p=>Date.now()-p.t<25e3).sort((a,b)=>a.j-b.j).slice(0,4);
-async function mk(){audio();try{await ini()}catch(e){return err(BAD)}
- for(let k=0;k<8;k++){const c=String(1000+Math.floor(Math.random()*9000)),r=st.db.doc('rooms/'+c),x=await r.get();
-  if(x.exists&&Date.now()-x.data().t<36e5)continue;
-  await r.set({host:uid,st:0,t:Date.now()});st.code=c;st.host=true;st.hid=uid;return enter()}
- err('Não consegui criar a sala. Tente de novo.')}
-async function jn(){audio();try{await ini()}catch(e){return err(BAD)}
- const c=$('rc').value.trim();if(!/^\d{4}$/.test(c))return err('Digite os 4 dígitos da sala.');
- const x=await st.db.doc('rooms/'+c).get();if(!x.exists||x.data().st||Date.now()-x.data().t>36e5)return err('Sala não encontrada ou já iniciada.');
- const ps=await st.db.collection('rooms/'+c+'/players').get();
- if(ps.docs.filter(d=>Date.now()-d.data().t<25e3).length>=4)return err('Sala cheia (4 de 4).');
- st.code=c;st.host=false;st.hid=x.data().host;enter()}
-function enter(){err('');const c=st.code,pc=st.db.collection('rooms/'+c+'/players'),j=Date.now(),me=pc.doc(uid);
- const beat=()=>me.set({n:NM(),j,t:Date.now()}).catch(()=>{});beat();st.hb=setInterval(beat,8000);
- st.had=0;st.go=0;ui(true);$('lc').textContent=c;
- st.un.push(pc.onSnapshot(s=>{st.ps=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(st.ps.some(p=>p.id===uid))st.had=1;else if(st.had&&!st.go)return leave('Você foi removido da sala.');draw()}));
- st.un.push(st.db.doc('rooms/'+c).onSnapshot(s=>{if(!s.exists){if(!(s.metadata&&s.metadata.fromCache)){if(!st.go)leave('A sala foi encerrada.');else if(!st.host)abort('O anfitrião saiu. A sala foi encerrada.')}return}const d=s.data();st.hid=d.host;if(d.st===1&&!st.go)begin(d)}));
- st.iv2=setInterval(draw,5000)}
-function draw(){if(!st.code)return;const ul=$('lp');ul.replaceChildren();const f=fresh();
- f.forEach(p=>{const li=document.createElement('li'),sp=document.createElement('span');sp.textContent=p.n+(p.id===uid?' (você)':'')+(p.id===st.hid?' ★':'');li.appendChild(sp);
-  if(st.host&&p.id!==uid){const b=document.createElement('button');b.className='chip';b.textContent='Expulsar';b.onclick=()=>st.db.collection('rooms/'+st.code+'/players').doc(p.id).delete().catch(()=>{});li.appendChild(b)}ul.appendChild(li)});
- $('lcnt').textContent='('+f.length+'/4)';$('lst').hidden=!st.host;$('lst').disabled=f.length<2;$('lw').textContent=st.host?(f.length<2?'Chame mais gente: mínimo 2 jogadores.':'Tudo pronto. Inicie quando quiser.'):'Aguardando o anfitrião iniciar…'}
-async function start(){const f=fresh();if(f.length<2)return;$('lst').disabled=true;
- await st.db.doc('rooms/'+st.code).update({st:1,seed:Math.floor(Math.random()*1e9),pl:f.map(p=>[p.id,p.n])}).catch(()=>{$('lst').disabled=false;err('Falha ao iniciar.')})}
-function leave(m){clearInterval(st.hb);const c=st.code;if(st.db&&c){if(st.host)st.db.doc('rooms/'+c).delete().catch(()=>{});st.db.collection('rooms/'+c+'/players').doc(uid).delete().catch(()=>{})}cleanup();err(m||'')}
-function cleanup(){clearInterval(st.hv);clearInterval(st.hb);clearInterval(st.iv);clearInterval(st.iv2);st.un.forEach(f=>{try{f()}catch(e){}});st.un=[];
- for(const u in st.av)S.remove(st.av[u]);st.av={};st.rem={};try{st.g&&st.g.leave&&st.g.leave()}catch(e){}st.g=null;
- if(st.host&&st.db&&st.code)st.db.doc('rooms/'+st.code).delete().catch(()=>{});
- window.ONL=null;st.go=0;st.had=0;st.code='';st.host=false;st.ps=[];ui(false)}
+const send=m=>{try{if(st.host)st.conns.forEach(c=>c.open&&c.send(m));else if(st.hc&&st.hc.open)st.hc.send(m)}catch(e){}};
+function mk(){audio();if(!window.Peer)return err(BAD);err('Criando sala…');tryMk(0)}
+function tryMk(k){if(k>8)return err('Não consegui criar a sala. Tente de novo.');const c=String(1000+Math.floor(Math.random()*9000)),p=new Peer('fsb-'+c);
+ p.on('open',()=>{st.peer=p;st.code=c;st.host=true;st.hid=uid;st.pls=[[uid,NM()]];p.on('connection',hconn);enter()});
+ p.on('error',e=>{if(e.type==='unavailable-id'){p.destroy();tryMk(k+1)}else if(!st.code){err(BAD);p.destroy()}})}
+function hconn(c){c.on('open',()=>{if(st.go||st.pls.length>=4){c.send({t:'no',m:st.go?'A partida já começou.':'Sala cheia (4 de 4).'});setTimeout(()=>c.close(),300)}});
+ c.on('data',m=>{if(m.t==='hi'){if(st.go||st.pls.length>=4||st.pls.some(p=>p[0]===m.u))return;c.u=m.u;st.conns.push(c);st.pls.push([m.u,String(m.n).slice(0,14)]);lob()}
+  else if(c.u){onm(m);st.conns.forEach(o=>o!==c&&o.open&&o.send(m))}});
+ c.on('close',()=>drop(c));c.on('error',()=>drop(c))}
+function drop(c){const i=st.conns.indexOf(c);if(i<0)return;st.conns.splice(i,1);if(!st.go){st.pls=st.pls.filter(p=>p[0]!==c.u);lob()}}
+function lob(){send({t:'lob',pl:st.pls,h:uid});draw()}
+function jn(){audio();if(!window.Peer)return err(BAD);const c=$('rc').value.trim();if(!/^\d{4}$/.test(c))return err('Digite os 4 dígitos da sala.');err('Entrando…');
+ const p=new Peer();let ok=0;setTimeout(()=>{if(!ok&&!st.code){err('Sala não encontrada.');try{p.destroy()}catch(e){}}},9000);
+ p.on('error',e=>{if(!ok&&!st.code){err(e.type==='peer-unavailable'?'Sala não encontrada.':BAD);p.destroy()}});
+ p.on('open',()=>{const h=p.connect('fsb-'+c,{reliable:true});
+  h.on('open',()=>{ok=1;st.peer=p;st.hc=h;st.code=c;st.host=false;h.send({t:'hi',u:uid,n:NM()});enter()});
+  h.on('data',onm);h.on('close',()=>{if(st.code){if(st.go)abort(HG);else leave(HG)}});h.on('error',()=>{})})}
+function enter(){err('');st.go=0;ui(true);$('lc').textContent=st.code;draw()}
+function draw(){if(!st.code)return;const ul=$('lp');ul.replaceChildren();
+ st.pls.forEach(p=>{const li=document.createElement('li'),sp=document.createElement('span');sp.textContent=p[1]+(p[0]===uid?' (você)':'')+(p[0]===st.hid?' ★':'');li.appendChild(sp);
+  if(st.host&&p[0]!==uid){const b=document.createElement('button');b.className='chip';b.textContent='Expulsar';b.onclick=()=>{const c=st.conns.find(o=>o.u===p[0]);if(c){c.send({t:'kick'});setTimeout(()=>c.close(),200);drop(c)}};li.appendChild(b)}ul.appendChild(li)});
+ $('lcnt').textContent='('+st.pls.length+'/4)';$('lst').hidden=!st.host;$('lst').disabled=st.pls.length<2;$('lw').textContent=st.host?(st.pls.length<2?'Chame mais gente: mínimo 2 jogadores.':'Tudo pronto. Inicie quando quiser.'):'Aguardando o anfitrião iniciar…'}
+function start(){if(!st.host||st.pls.length<2)return;const m={t:'go',seed:Math.floor(Math.random()*1e9),pl:st.pls};send(m);begin(m)}
+function onm(m){const O=window.ONL;switch(m.t){
+ case 'lob':st.pls=m.pl;st.hid=m.h;draw();break;
+ case 'no':leave(m.m);break;
+ case 'kick':leave('Você foi removido da sala.');break;
+ case 'go':if(!st.go)begin(m);break;
+ case 'p':{const r=st.rem[m.u]||(st.rem[m.u]={});Object.assign(r,m,{t:Date.now()});break}
+ case 'm':st.lastM=Date.now();if(O&&!O.host){O.mt.x=m.x;O.mt.z=m.z}break;
+ case 'cn':{const c=cans[m.i];if(c)c.visible=false;break}
+ case 'pg':{const p=pages[m.i];if(!p||!p.visible)break;p.visible=false;got++;document.querySelectorAll('#pg i')[got-1].classList.add('on');if(ac)paper();showNote(got);if(got===5)setTimeout(()=>finish(true),8500);break}
+ case 'over':if(O){O.ending=1;if(!over)finish(false)}break;
+ case 'bye':if(!st.host&&m.h)(O?abort(HG):leave(HG));break}}
+function leave(m){send({t:'bye',h:st.host?1:0});cleanup();err(m||'')}
+function cleanup(){clearInterval(st.iv);clearInterval(st.hv);for(const u in st.av)S.remove(st.av[u]);st.av={};st.rem={};
+ try{st.conns.forEach(c=>c.close());st.hc&&st.hc.close();st.peer&&st.peer.destroy()}catch(e){}
+ st.conns=[];st.hc=null;st.peer=null;window.ONL=null;st.go=0;st.code='';st.host=false;st.pls=[];ui(false)}
 function abort(m){if(!st.go&&!st.code)return;const O=window.ONL;if(O)O.ending=1;run=false;over=true;caught=0;grab=null;cin=null;document.exitPointerLock&&document.exitPointerLock();document.body.classList.remove('play','cine');$('card').classList.remove('on');sub('');engStop();$('t').innerHTML='Floresta<br>Sombria';$('d').textContent='Clara sumiu há três anos. Cinco páginas do diário dela estão espalhadas pela floresta, e algo que anda de quatro só avança quando você desvia o olhar.';$('go').textContent='Jogar sozinho';$('ov').style.display='flex';$('danger').style.opacity=0;$('grain').style.opacity=0;['rum','hiss','whine','grow'].forEach(k=>mG[k]&&(mG[k].gain.value=0));cam.fov=70;cam.updateProjectionMatrix();cleanup();err(m)}
 function mkav(c){c=c||[cfg.skin,cfg.jacket,cfg.hair,cfg.pants,'curto','1'];const a=dan.clone(true),mp=new Map([[skinA,c[0]],[jacM,c[1]],[hairM,c[2]],[pantM,c[3]]]),ch=a.children;
  a.traverse(o=>{if(o.isMesh&&mp.has(o.material)){const m=o.material.clone();m.color.set(mp.get(o.material));o.material=m}});
  ['curto','gorro','bone','nenhum'].forEach((k,i)=>{const h=ch[3].children[4+i];if(h)h.visible=c[4]===k});if(ch[8])ch[8].visible=c[5]==='1';a.visible=true;return a}
 function lab(n){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 34px sans-serif';x.textAlign='center';x.lineWidth=5;x.strokeStyle='#000';x.fillStyle='#fff';x.strokeText(n,128,44);x.fillText(n,128,44);
  const p=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true,fog:false}));p.scale.set(1.6,.4,1);p.position.y=2.3;return p}
-async function begin(d){const idx=d.pl.findIndex(p=>p[0]===uid);if(idx<0)return leave('A partida começou sem você.');
- st.go=1;clearInterval(st.hb);clearInterval(st.iv2);
- try{const rm=await claude.use('room');st.g=rm?await rm.join('fs'+st.code):null}catch(e){st.g=null}
- const names=d.pl.map(p=>p[1]),ids=d.pl.map(p=>p[0]);
+function begin(d){const idx=d.pl.findIndex(p=>p[0]===uid);if(idx<0)return leave('A partida começou sem você.');
+ st.go=1;const names=d.pl.map(p=>p[1]),ids=d.pl.map(p=>p[0]);
  const O=window.ONL={host:st.host,n:names.length,idx,names,ids,mt:{x:mon.position.x,z:mon.position.z},ending:0,
   near(dx,dz,dd){let b=[dx,dz,dd];for(const u in st.rem){const r=st.rem[u];if(Date.now()-r.t>3000)continue;const x=r.x-mon.position.x,z=r.z-mon.position.z,q=Math.hypot(x,z)||1;if(q<b[2])b=[x,z,q]}return b},
   rw(){return Object.values(st.rem).some(r=>r.w&&Date.now()-r.t<3000)},
-  pg(i){st.g&&st.g.emit('pg',{i})},cn(i){st.g&&st.g.emit('cn',{i})},
-  fin(win){if(!O.ending){O.ending=1;if(!win&&st.g)st.g.emit('over',{})}setTimeout(cleanup,400)},
-  begin(){const r=mb(d.seed);pages.forEach((p,i)=>{if(!i)return;const a=(i/4)*6.283+r()*1.2,q=16+r()*22;p.position.set(Math.cos(a)*q,1.2,Math.sin(a)*q+4)});cans.forEach((c,i)=>{if(i<2)return;const a=r()*6.28,q=12+r()*32;c.position.x=Math.cos(a)*q;c.position.z=Math.sin(a)*q+4});pl.x=-2.4+idx*.9;
-   clearInterval(st.iv);st.iv=setInterval(()=>{if(!run||!st.g)return;st.g.emit('p',{u:uid,x:+pl.x.toFixed(2),z:+pl.z.toFixed(2),y:+pl.yaw.toFixed(2),q:+pl.pitch.toFixed(2),w:watched?1:0,c:[cfg.skin,cfg.jacket,cfg.hair,cfg.pants,cfg.hs,cfg.pack]})},100);clearInterval(st.hv);st.lastM=Date.now();st.hv=setInterval(()=>{if(!st.g)return;if(O.host)st.g.emit('m',{x:+mon.position.x.toFixed(2),z:+mon.position.z.toFixed(2)});else if(Date.now()-st.lastM>8000)abort('O anfitrião saiu. A sala foi encerrada.')},200)}};
- $('d').textContent=(names.length>=4?STY.quad:STY.duo).goal;
- if(st.g){const on=(t,f)=>st.un.push(st.g.on(t,m=>{if(!m.isMe&&window.ONL)f(m.data||{})}));
-  on('p',x=>{const r=st.rem[x.u]||(st.rem[x.u]={});Object.assign(r,x,{t:Date.now()})});
-  on('m',x=>{st.lastM=Date.now();if(!O.host){O.mt.x=x.x;O.mt.z=x.z}});on('cn',x=>{const c=cans[x.i];if(c&&c.visible)c.visible=false});on('bye',()=>{if(!O.host)abort('O anfitrião saiu. A sala foi encerrada.')});
-  on('pg',x=>{const p=pages[x.i];if(!p||!p.visible)return;p.visible=false;got++;document.querySelectorAll('#pg i')[got-1].classList.add('on');if(ac)paper();showNote(got);if(got===5)setTimeout(()=>finish(true),8500)});
-  on('over',()=>{O.ending=1;if(!over)finish(false)})}
- $('go').click()}
+  pg(i){send({t:'pg',i})},cn(i){send({t:'cn',i})},
+  fin(win){if(!O.ending){O.ending=1;if(!win)send({t:'over'})}setTimeout(cleanup,400)},
+  begin(){const r=mb(d.seed);pages.forEach((p,i)=>{if(!i)return;const a=(i/4)*6.283+r()*1.2,q=16+r()*22;p.position.set(Math.cos(a)*q,1.2,Math.sin(a)*q+4)});
+   cans.forEach((c,i)=>{if(i<2)return;const a=r()*6.28,q=12+r()*32;c.position.x=Math.cos(a)*q;c.position.z=Math.sin(a)*q+4});pl.x=-2.4+idx*.9;
+   clearInterval(st.iv);st.iv=setInterval(()=>{if(!run)return;send({t:'p',u:uid,x:+pl.x.toFixed(2),z:+pl.z.toFixed(2),y:+pl.yaw.toFixed(2),q:+pl.pitch.toFixed(2),w:watched?1:0,c:[cfg.skin,cfg.jacket,cfg.hair,cfg.pants,cfg.hs,cfg.pack]})},100);
+   clearInterval(st.hv);st.lastM=Date.now();st.hv=setInterval(()=>{if(O.host)send({t:'m',x:+mon.position.x.toFixed(2),z:+mon.position.z.toFixed(2)});else if(Date.now()-st.lastM>8000)abort(HG)},200)}};
+ $('d').textContent=(names.length>=4?STY.quad:STY.duo).goal;$('go').click()}
 (function av(){requestAnimationFrame(av);const O=window.ONL;if(!O)return;
  for(const u in st.rem){const r=st.rem[u];let a=st.av[u];if(!a){a=st.av[u]=mkav(r.c);a.add(lab(O.names[O.ids.indexOf(u)]||'?'));S.add(a);a.position.set(r.x,0,r.z)}
   a.visible=Date.now()-r.t<3000;const mv=Math.hypot(r.x-a.position.x,r.z-a.position.z);a.position.x+=(r.x-a.position.x)*.25;a.position.z+=(r.z-a.position.z)*.25;
@@ -551,7 +554,7 @@ async function begin(d){const idx=d.pl.findIndex(p=>p[0]===uid);if(idx<0)return 
   k[6].rotation.x=sw*.75;k[7].rotation.x=-sw*.75;k[4].rotation.x=-sw*.55;k[5].rotation.x=sw*.4-.95;
   k[3].rotation.x=-(r.q||0)*.6+Math.sin(a.ph*.5)*.03*a.w;k[3].rotation.y=Math.sin(Date.now()/900)*.15*(1-a.w);a.position.y=Math.abs(sw)*.04}})();
 $('bcr').onclick=mk;$('bjo').onclick=jn;$('lst').onclick=start;$('llv').onclick=()=>leave('');
-const bye=()=>{if(st.code){if(st.host&&st.g)st.g.emit('bye',{});leave('')}};addEventListener('beforeunload',bye);addEventListener('pagehide',bye);
+const bye=()=>{if(st.code)leave('')};addEventListener('beforeunload',bye);addEventListener('pagehide',bye);
 })();
 </script>
 </body>
